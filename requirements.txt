@@ -1,0 +1,10 @@
+# Python tools used by the labs (tools/*.py). Install in a virtual environment:
+#   python -m venv .venv
+#   .venv\Scripts\activate          (Windows)      source .venv/bin/activate   (Linux, macOS)
+#   pip install -r requirements.txt
+psycopg[binary]>=3.2
+# Lab B, Part 6 (optional): the small learned estimator
+numpy>=1.26
+scikit-learn>=1.4
+# optional: charts of the two incident drills (cases/)
+matplotlib>=3.8

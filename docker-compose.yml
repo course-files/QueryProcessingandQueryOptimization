@@ -1,0 +1,53 @@
+# MIT 8107 / BBT 3104 - Query Processing and Query Optimization (lab environment)
+#
+# FIRST (once):  python tools/make_env.py     creates your private .env with random passwords
+#                (the passwords are read from .env; none is stored in this file)
+# Start:      docker compose up -d
+# Check:      docker compose ps          (the STATUS column must say "healthy")
+# psql shell: docker compose exec postgres psql -U student -d soko_lab
+# Stop:       docker compose down        (your data is kept)
+# Start over: docker compose down -v     (deletes your data volume)
+
+name: ads_qpqo
+
+services:
+  postgres:
+    image: postgres:19
+    container_name: ads_qpqo_postgres
+    shm_size: 1g
+    ports:
+      - "127.0.0.1:5444:5432"           # host port 5444, reachable from this computer only (not from the network)
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-student}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Run python tools/make_env.py first}"
+      POSTGRES_DB: ${POSTGRES_DB:-soko_lab}
+    volumes:
+      # PostgreSQL 18 and later keep the data in a version-specific sub-directory of /var/lib/postgresql,
+      # so the volume is mounted on the parent directory, not on /var/lib/postgresql/data.
+      - pgdata:/var/lib/postgresql
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./:/lab:ro                      # the SQL scripts of this repository, visible as /lab inside the container
+      - ${IMDB_DATA_DIR:-./data/imdb}:/imdb-data:ro   # Lab B only: the extracted imdb.tgz files
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Optional graphical client. Start it with:  docker compose --profile gui up -d
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: ads_qpqo_pgadmin
+    profiles: ["gui"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-student@example.com}
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:?PGADMIN_PASSWORD is not set. Run python tools/make_env.py first}"
+      PGADMIN_LISTEN_PORT: 8080
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./config/pgadmin/servers.json:/pgadmin4/servers.json:ro
+
+volumes:
+  pgdata:
